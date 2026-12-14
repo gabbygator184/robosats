@@ -24,6 +24,7 @@ logger = logging.getLogger("api.utils")
 TOR_PROXY = config("TOR_PROXY", default="127.0.0.1:9050")
 USE_TOR = config("USE_TOR", cast=bool, default=True)
 LNVENDOR = config("LNVENDOR", cast=str, default="LND")
+LNURL_TIMEOUT = config("LNURL_TIMEOUT", cast=int, default=30)
 
 
 def get_session():
@@ -207,7 +208,7 @@ def _fetch_lnurlp_metadata(lnurlp_url: str) -> dict:
     """
     session = get_session()
     try:
-        resp = session.get(lnurlp_url, timeout=10)
+        resp = session.get(lnurlp_url, timeout=LNURL_TIMEOUT)
         resp.raise_for_status()
         return resp.json()
     except Exception as e:
@@ -284,7 +285,7 @@ def resolve_lightning_address(
 
     session = get_session()
     try:
-        inv_resp = session.get(callback, params=params, timeout=10)
+        inv_resp = session.get(callback, params=params, timeout=LNURL_TIMEOUT)
         inv_resp.raise_for_status()
         inv_data = inv_resp.json()
     except Exception as e:

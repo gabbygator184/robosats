@@ -4,6 +4,7 @@ Tests for the community donation split: DEVFUND_COMMUNITY + DEVFUND_COMMUNITY_AD
 Covers:
   - api.utils.resolve_lightning_address  (LNURL-pay flow)
   - metadata URL scheme selection (.onion → http, clearnet → https)
+  - LNURL HTTP timeout via LNURL_TIMEOUT (metadata + callback fetches)
   - api.tasks.send_devfund_donation      (split math + community task dispatch)
   - api.tasks.send_community_donation    (happy-path + failure branches)
 
@@ -28,6 +29,7 @@ a function body:
 """
 
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 from django.test import TestCase
 
@@ -103,6 +105,24 @@ class TestResolveLightningAddress(TestCase):
         self.assertEqual(
             resolve_lightning_address("alice@example.com", 1_000, "hi"), bolt11
         )
+
+    def test_metadata_fetch_uses_configured_timeout(self):
+        from api.utils import _fetch_lnurlp_metadata
+
+        session = MagicMock()
+        with (
+            patch("api.utils.LNURL_TIMEOUT", 42),
+            patch("api.utils.get_session", return_value=session),
+        ):
+            _fetch_lnurlp_metadata(f"https://example.com/.well-known/lnurlp/{uuid4()}")
+
+        self.assertEqual(session.get.call_args.kwargs["timeout"], 42)
+
+    def test_callback_fetch_uses_configured_timeout(self):
+        with patch("api.utils.LNURL_TIMEOUT", 42):
+            _, session = _resolve_capturing_metadata_url(CLEARNET_ADDRESS)
+
+        self.assertEqual(session.get.call_args.kwargs["timeout"], 42)
 
     def test_invalid_format_no_at(self):
         from api.utils import resolve_lightning_address

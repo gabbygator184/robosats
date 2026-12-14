@@ -199,7 +199,11 @@ TLS; the domain is normalized — lowercased, trailing dot stripped — before t
 check). An `.onion` address with `USE_TOR=False` fails fast with a `ValueError`
 naming `USE_TOR`. The `callback` URL returned by the provider's metadata is fetched
 as-is (never rewritten), so a provider whose metadata is `.onion` but whose callback
-is clearnet still routes that request through Tor via `get_session()`. Rationale:
+is clearnet still routes that request through Tor via `get_session()`. Both LNURL
+HTTP fetches time out after `LNURL_TIMEOUT` (env, default 30 s) — deliberately
+generous because Tor circuit setup to onion services routinely exceeds a clearnet
+connect; the community task's 115 s soft limit still bounds the worst case of two
+sequential fetches. Rationale:
 clearnet providers behind Cloudflare reject Tor exits on the metadata endpoint
 (403 challenge), while the same provider's onion vhost serves the metadata over
 plain HTTP — e.g. `TheBigLake@coinos.io` vs
